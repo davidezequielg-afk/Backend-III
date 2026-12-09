@@ -13,8 +13,8 @@ export const createProductController = async (req, res, next) => {
 
 export const getAllProductsController = async (req, res, next) => {
     try {
-        const products = await ProductService.getAllProducts(req.query);
-        res.status(HTTP_STATUS.OK).json({ status: RESPONSE_STATUS.SUCCESS, data: products });
+        const { items, pagination } = await ProductService.getAllProducts(req.query);
+        res.status(HTTP_STATUS.OK).json({ status: RESPONSE_STATUS.SUCCESS, pagination, data: items });
     } catch (error) {
         next(error);
     }

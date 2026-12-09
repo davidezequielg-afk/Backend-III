@@ -7,8 +7,20 @@ class ProductRepository {
         const product = new Product(data);
         return product.save();
     }
-    async getAll( filter = {} ) {
-        return Product.find(filter).select(DEFAULT_PROJECTION).sort({ createdAt: -1 }).lean();
+    async getAll(filter = {}, { skip, limit } = {}) {
+        const [products, count] = await Promise.all([
+            Product.find(filter)
+                .select(DEFAULT_PROJECTION)
+                .sort({ _id: -1 })
+                .skip(skip)
+                .limit(limit)
+                .lean(),
+            Product.countDocuments(filter)
+        ]);
+        return { items: products, total: count };
+    }
+    async getByName(name) {
+        return Product.findOne({ name }).select(DEFAULT_PROJECTION).lean();
     }
     async getById(id) {
         return Product.findById(id).select(DEFAULT_PROJECTION).lean();
