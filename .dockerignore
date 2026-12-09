@@ -12,3 +12,5 @@ tests
 images
 README.md
 *.log
+tmp/
+*.tmp

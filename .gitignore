@@ -5,3 +5,5 @@ logs/
 *.log
 uploads/
 uploads_test/
+tmp/
+*.tmp
