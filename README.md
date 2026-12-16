@@ -1,6 +1,6 @@
 # ShipNow API
 
-API de ShipNow con arquitectura por capas (Controller → Service → Repository), hecha con Node.js, Express y MongoDB (Mongoose).
+API de ShipNow para gestion de servicios de envios: conteniendo usuarios (clientes, repartidores), producto, pedidos y entregas, en conjunto con carga de documentos y comprobantes. Utilizando una arquitectura por capas (Controller → Service → Repository), hecha con Node.js, Express y MongoDB (Mongoose).
 
 ## Instalar e Iniciar localmente la API
 1. Clonamos el repositorio, desde la página, para luego abrir una terminal en la carpeta donde quede el archivo.
@@ -32,7 +32,7 @@ La configuración se lee de un archivo `.env` (para desarrollo y producción) o 
 | `MONGODB_URI` | URI de conexión a MongoDB (local o Atlas) | Una URI `mongodb://` o `mongodb+srv://` | — | Sí |
 | `NODE_ENV` | Entorno de ejecución | `development`, `test`, `production` | — | Sí |
 | `UPLOADS_DIR` | Carpeta donde se guardan documentos y comprobantes | Una ruta | `uploads` | No |
-| `LOG_LEVEL` | Nivel mínimo de logs en consola | `fatal`, `error`, `warning`, `info`, `http`, `debug` | `info` en `production`, `debug` en el resto | No |
+| `LOG_LEVEL` | Nivel mínimo de logs | `fatal`, `error`, `warning`, `info`, `http`, `debug` | `info` en `production`, `debug` en el resto | No |
 | `ENABLE_SWAGGER` | Publica la documentación en `/api/docs` | `true`, `false` | `true` | No |
 
 ### Ejemplo de `.env`
@@ -64,6 +64,8 @@ Esta API no tiene autenticación ni consume servicios externos, por eso **no hay
 - Chai
 - Supertest
 - Multer
+- Docker
+- Docker Compose
 
 ## Estructura de la API
 
@@ -89,7 +91,7 @@ uploads/              # archivos cargados: documents/ y receipts (esta carpeta y
 ## Logging y monitoreo
 
 ### Herramienta utilizada
-Para el registro de eventos se utiliza **Winston**, el cual se encarga de registrar los eventos, en conjunto con **winston-daily-rotate-file** que realiza el trabajo de guardar en archivo los errores que se generan en nuestra API, organizandolo por fecha de creacion. Toda la configuracion de esta herramienta se centralizó en `src/config/logger.js` para no necesitar reescribir el mismo codigo y directamente importar el sistema a donde necesitemos. 
+Para el registro de eventos se utiliza **Winston**, el cual se encarga de registrar los eventos, en conjunto con **winston-daily-rotate-file** que realiza el trabajo de guardar en archivos los errores y la actividad general de nuestra API, organizandolo por fecha de creacion. Toda la configuracion de esta herramienta se centralizó en `src/config/logger.js` para no necesitar reescribir el mismo codigo y directamente importar el sistema a donde necesitemos. 
 
 Lo que busca esto es reemplazar los `console.log` sueltos permitiendo clasificar por nivel de importancia y darles un formato común (fecha, nivel y mensaje), centralizando el tipo y la manera que tiene para guardar logs nuestra API, guardando estos en archivo con fecha y hora exacta del mismo para proceder a su posterior consulta. Lo que propone el logger es complementar el manejo de errores, sin modificar las respuestas a los clientes, y registrar los errores internos para poder ser solucionados.
 
@@ -104,7 +106,7 @@ Lo que busca esto es reemplazar los `console.log` sueltos permitiendo clasificar
 | `http` | 4 | Registro de peticiones HTTP |
 | `debug` | 5 | Información de desarrollo, este depende de que `LOG_LEVEL=debug` |
 
-Un nivel registra también todos los de número menor: con `info` se ven `fatal`, `error`, `warning` e `info`. En los archivos de log solo se guardan `error` y `fatal`.
+En `error-*.log` se guardan `error` y `fatal`; en `combined-*.log`, de `info` hacia arriba.
 
 ### Como probar el logger
 Se dejó creado un endpoint de prueba que genera un log de cada nivel. No es una funcionalidad del negocio, solo sirve para verificar la configuración:
@@ -117,9 +119,13 @@ Se dejó creado un endpoint de prueba que genera un log de cada nivel. No es una
 2. Abrir `http://localhost:PUERTO/api/logger-test` (donde el `PUERTO` es el que quedó definido en el `.env`).
 3. Revisar la terminal: aparecen los niveles correspondientes al entorno, que dependen de lo que diga el `LOG_LEVEL`.
 4. Revisar `logs/error-AAAA-MM-DD.log`: deben estar solo los niveles `error` y `fatal`.
+5. Revisar `logs/combined-AAAA-MM-DD.log`: deben estar `info`, `warning`, `error` y `fatal`.
 
 ### Guardado de logs
-Los errores de tipo `error` y `fatal` son los unicos que se guardan y lo hacen en la carpeta `logs/`, en un archivo por día con el nombre `error-AAAA-MM-DD.log`. Cada línea tiene fecha, nivel y mensaje.
+En la carpeta `logs/` se crea un archivo por día de cada tipo:
+- `error-AAAA-MM-DD.log`: solo `error` y `fatal`.
+- `combined-AAAA-MM-DD.log`: la actividad general (`info`, `warning`, `error` y `fatal`).
+Cada línea tiene fecha, nivel y mensaje.
 Para que los archivos no crezcan sin control se aplica una rotación:
 
 - Se crea un archivo nuevo cada día.
@@ -133,15 +139,9 @@ Los logs generados por esta aplicacion no se pueden subir a algun repositorio, y
 
 ### Comportamiento segun el entorno
 
-El nivel mínimo que se muestra en consola lo define la variable `LOG_LEVEL` del `.env`. Si no se define, se usa un valor por defecto según `NODE_ENV`:
+La consola **solo se muestra en `development`**. En `production` y `test` se registra únicamente en archivos.
 
-| `NODE_ENV` | `LOG_LEVEL` por defecto | Niveles que se muestran en consola |
-|---|---|---|
-| `development` | `debug` | `debug`, `http`, `info`, `warning`, `error` y `fatal` |
-| `production` | `info` | `info`, `warning`, `error` y `fatal` |
-| `test` | `debug` (el `.env.test.example` usa `error`) | Con `error`: solo `error` y `fatal` |
-
-Si `LOG_LEVEL` está definido, **tiene prioridad** sobre el valor por defecto en cualquier entorno. Por ejemplo, `NODE_ENV=production` con `LOG_LEVEL=warning` muestra solo `warning`, `error` y `fatal`. Un valor que no sea uno de los seis niveles hace que la API no arranque.
+`LOG_LEVEL` define el nivel mínimo del logger, tanto para la consola como para los archivos. Si no se define, es `info` en `production` y `debug` en el resto. Un valor que no sea uno de los seis niveles hace que la API no arranque.
 
 En todos los entornos, el archivo de logs guarda solo `error` y `fatal`.
 
@@ -225,13 +225,14 @@ Desde esa página se puede ver cada endpoint y probarlo con el botón **Try it o
 |---|---|---|
 | Users | `users.yaml` | CRUD de usuarios paginados |
 | Orders | `order.yaml` | Listar segun paginacion, obtener y cambiar el estado de un pedido |
-| Deliveries | `delivery.yaml` | Listar segun paginacion, obtener y cambiar el estado de una entrega |
+| Deliveries | `delivery.yaml` | Crear, listar, obtener, cambiar estado, eliminar y subir comprobantes |
+| Health | `health.yaml` | Estado del servicio |
 | Mocks | `mocks.yaml` | Generar usuarios simulados y cargar datos de prueba |
 | Logger | `logger.yaml` | Endpoint de prueba del sistema de logs (herramienta de validación, no una funcionalidad de negocio) |
 | Schemas | `schemas.yaml` | Se encuentran los esquemas para creacion del Swagger |
 | Parameters | `parameters.yaml` | Se encuentran los parametros de la Paginacion |
 
-Cada endpoint de los módulos listados arriba incluye método, ruta, descripción, parámetros, body (si corresponde), respuestas exitosas y errores reales de la API (por ejemplo `INVALID_QTY` en mocks e `INVALID_STATUS` en pedidos y entregas). Los endpoints `/api/products` y `/api/health` no están documentados en Swagger; el health check se describe en la sección [Endpoints internos y producción](#endpoints-internos-y-producción).
+Cada endpoint de los módulos listados arriba incluye método, ruta, descripción, parámetros, body (si corresponde), respuestas exitosas y errores reales de la API (por ejemplo `INVALID_QTY` en mocks e `INVALID_STATUS` en pedidos y entregas). Los endpoints `/api/products` no están documentados en Swagger.
 
 ### Aclaraciones para probar
 - Para tener datos con los que probar pedidos y entregas, ejecutar primero `POST /api/mocks/seed?qty=N` desde Swagger.
@@ -265,6 +266,7 @@ La cual tiene la siguiente estructura:
     "tests/health.test.js",
     "tests/user.test.js",
     "tests/order.test.js",
+    "tests/product.test.js",
     "tests/deliveries.test.js",
     "tests/mocks.test.js",
     "tests/logger.test.js",
@@ -316,9 +318,10 @@ ENABLE_SWAGGER=true
 
 | Archivo | Módulo | Casos principales |
 |---|---|---|
-| `tests/user.test.js` | Users | Crear y consultar por ID. Listado paginado con filtro `role`. Errores: email faltante, usuario duplicado, `INVALID_ID`, `USER_NOT_FOUND`, `INVALID_PAGINATION`, `INVALID_FILTERS` y body demasiado grande (`PAYLOAD_TOO_LARGE`) |
+| `tests/user.test.js` | Users | Crear, consultar, actualizar y eliminar. Listado paginado con filtro `role`. Errores: email faltante o duplicado, rol no permitido, `INVALID_ID`, `USER_NOT_FOUND`, `INVALID_PAGINATION`, `INVALID_FILTERS` y `PAYLOAD_TOO_LARGE` |
+| `tests/product.test.js` | Products | Crear y listar paginado, sin mostrar productos sin stock. Errores: `PRODUCT_ALREADY_EXISTS`, `INVALID_PAGINATION`, `INVALID_FILTERS` |
 | `tests/order.test.js` | Orders | Crear, consultar por ID y cambiar estado. Listado paginado con filtros `status` y `priority`. Errores: `VALIDATION_ERROR`, `INVALID_ID`, `USER_NOT_FOUND`, `ORDER_NOT_FOUND`, `INVALID_STATUS`, `INVALID_PAGINATION`, `INVALID_FILTERS` |
-| `tests/deliveries.test.js` | Deliveries | Consultar por ID y cambiar estado. Listado paginado con filtro `status`. Errores: `INVALID_ID`, `DELIVERY_NOT_FOUND`, `INVALID_STATUS`, `INVALID_JSON`, `INVALID_PAGINATION`, `INVALID_FILTERS` |
+| `tests/deliveries.test.js` | Deliveries | Crear, consultar, cambiar estado y eliminar. Listado paginado con filtro `status`. Errores: `VALIDATION_ERROR`, `ORDER_NOT_FOUND`, `USER_NOT_FOUND`, `INVALID_ID`, `DELIVERY_NOT_FOUND`, `INVALID_STATUS`, `INVALID_JSON`, `INVALID_PAGINATION`, `INVALID_FILTERS` |
 | `tests/mocks.test.js` | Mocks | Generar usuarios y cargar datos de prueba. Errores: `INVALID_QTY` (negativa, cero, decimal, texto y mayor a 100) |
 | `tests/logger.test.js` | Logger | Respuesta de `GET /api/logger-test` y ruta con método no permitido |
 | `tests/swagger.test.js` | Swagger | La ruta `/api/docs` y que la especificación documente los endpoints principales |
@@ -332,7 +335,7 @@ Los tests de cada recurso comprueban los casos documentados en Swagger, para man
 
 ## Paginación y filtros
 
-Los tres listados (`GET /api/users`, `GET /api/orders` y `GET /api/deliveries`) devuelven los resultados **paginados**, para no cargar todo de una vez ni responder con cuerpos enormes.
+Los cuatro listados (`GET /api/users`, `GET /api/products`, `GET /api/orders` y `GET /api/deliveries`) devuelven los resultados **paginados**, para no cargar todo de una vez ni responder con cuerpos enormes.
 
 ### Parámetros de paginación
 | Parámetro | Descripción | Por defecto | Reglas |
@@ -346,6 +349,7 @@ Los resultados vienen ordenados del **más nuevo al más antiguo**, así el orde
 | Endpoint | Filtros aceptados | Valores válidos |
 |---|---|---|
 | `GET /api/users` | `role` | `admin`, `user`, `courier` |
+| `GET /api/products` | `name` | Nombre del producto (solo lista los disponibles) |
 | `GET /api/orders` | `status` y `priority` | `status`: `pending`, `processing`, `completed`, `cancelled`. `priority`: `low`, `medium`, `high` |
 | `GET /api/deliveries` | `status` | `pending`, `in_transit`, `delivered`, `cancelled` |
 
@@ -398,7 +402,7 @@ Los parámetros también se pueden probar desde Swagger (`/api/docs`), donde est
 ### Dónde está implementado
 - `src/utils/pagination.util.js`: valida `page` y `limit`, elige los filtros permitidos y arma `pagination`.
 - Cada Repository hace la consulta paginada y cuenta el total con el **mismo filtro**.
-- Los tests están en `tests/user.test.js`, `tests/order.test.js` y `tests/deliveries.test.js`.
+- Los tests están en `tests/user.test.js`, `tests/product.test.js`, `tests/order.test.js` y `tests/deliveries.test.js`.
 
 ## Endpoints
 
@@ -408,6 +412,7 @@ Los parámetros también se pueden probar desde Swagger (`/api/docs`), donde est
 | GET | /api/products | Listar productos disponibles |
 | GET | /api/products/:id | Obtener un producto |
 | PATCH | /api/products/:id | Actualizar parcialmente |
+| POST | /api/users | Crear un usuario (`role` opcional: `user` o `courier`) |
 | DELETE | /api/products/:id | Eliminar |
 | POST | /api/users | Crear un usuario |
 | GET | /api/users | Listar usuarios, paginados (filtro opcional `role`) |
@@ -420,6 +425,8 @@ Los parámetros también se pueden probar desde Swagger (`/api/docs`), donde est
 | PATCH | /api/orders/:id/status | Cambiar el estado de un pedido |
 | POST | /api/orders | Crear un pedido |
 | GET | /api/deliveries | Listar entregas paginadas con filtro `status` |
+| POST | /api/deliveries | Crear una entrega (`order`, y `courier` opcional) |
+| DELETE | /api/deliveries/:id | Eliminar una entrega |
 | GET | /api/deliveries/:id | Obtener una entrega |
 | PATCH | /api/deliveries/:id/status | Cambiar el estado de una entrega |
 | POST | /api/users/:id/documents | Subir un documento de un usuario (multipart/form-data) |
@@ -429,7 +436,8 @@ Los parámetros también se pueden probar desde Swagger (`/api/docs`), donde est
 - Los listados de usuarios, pedidos y entregas aceptan `page` y `limit`. Ver [Paginación y filtros](#paginación-y-filtros).
 - Los endpoints marcados como "no disponible en producción" se explican en [Endpoints internos y producción](#endpoints-internos-y-producción).
 
-## Separación y reestructuración de la API.
+## Arquitectura
+La API usa una arquitectura por capas: **Controller → Service → Repository**.
 Antes de comenzar con este proyecto nos encontrábamos con una API con pocos archivos y cada uno tenía miles tareas para ejecutar. Por lo que se decidió realizarle una limpieza y una reestructuración.
 - **Repository**, este es el que se encarga de conectar y conocer a Mongoose, se ocupa de buscar y guardar en la misma. Es muy útil si se quiere cambiar de base de datos, ya que no precisa configuración extra.
 - **Service**, es el que se ocupa de poseer y exportar las reglas del negocio, calcula el status de los productos, los stocks, rechaza mails duplicados, y no sabe nada de la base de datos.
@@ -459,6 +467,7 @@ Para comprender mejor la union de cada cosa hay que relacionar que cada pedido i
 ## Docker
 
 La API se puede correr en un contenedor. La imagen se construye con el `Dockerfile` del repositorio.
+- Es multi-stage: una etapa instala las dependencias y la imagen final copia solo `node_modules`.
 
 ### Qué contiene la imagen
 - Base `node:22-alpine`.
@@ -466,6 +475,17 @@ La API se puede correr en un contenedor. La imagen se construye con el `Dockerfi
 - El proceso corre con el usuario `node`, sin privilegios de administrador.
 - Por defecto: `NODE_ENV=production`, `PORT=3000` y `UPLOADS_DIR=uploads`. El puerto `3000` queda expuesto.
 - **No incluye `MONGODB_URI`**: hay que pasarla al correr el contenedor.
+
+### Correr con Docker Compose
+Levanta la API y MongoDB juntos. No necesita `.env` ni Atlas.
+```bash
+docker compose up --build   # construye y levanta
+docker compose down         # apaga (los datos se conservan)
+```
+- `mongo`: base de datos con un healthcheck. No publica puertos.
+- `api`: se construye con el `Dockerfile`, arranca cuando `mongo` está *healthy* y queda en `http://localhost:3000`.
+- Corre en modo `production`: los mocks y `logger-test` no están disponibles.
+- Los datos, archivos subidos y logs se guardan en volúmenes.
 
 ### Construir la imagen
 ```bash
@@ -497,10 +517,11 @@ docker run -d --name shipnow --env-file .env -e PORT=3000 -e NODE_ENV=production
 
 ### Comandos útiles
 ```bash
-docker logs shipnow     # ver los logs
+docker logs shipnow     # ver los logs de consola
 docker stop shipnow     # detener el contenedor
 docker rm shipnow       # borrarlo
 ```
+Con `NODE_ENV=production` la consola queda casi vacía: la actividad se registra en los archivos de `logs/`, dentro del contenedor.
 
 ### Logs y archivos subidos
 Las carpetas `logs/` y `uploads/` están **dentro del contenedor**: si se borra, se pierden. Para conservarlas se montan volúmenes:
