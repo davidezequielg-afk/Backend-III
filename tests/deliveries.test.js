@@ -24,6 +24,16 @@ const seedDeliveries = async (list) => {
     }));  
         await mongoose.model('Delivery').insertMany(docs);
     };
+const createUser = async (role, email) => {
+    const res = await api.post('/api/users').send({ name: 'Test', email, role });
+    return res.body.data;
+};
+
+const createOrder = async () => {
+    const client = await createUser('user', 'client@example.com');
+    const res = await api.post('/api/orders').send({ user: client._id });
+    return { client, order: res.body.data };
+};
 
     describe('GET /api/deliveries', () => {
         it('lista las entregas con los datos del pedido', async () => {
@@ -158,6 +168,53 @@ const seedDeliveries = async (list) => {
             expect(res.status).to.equal(404);
             expect(res.body).to.have.property('code', 'DELIVERY_NOT_FOUND');
             expect(res.body).to.have.property('status', 'error');
+        });
+    });
+    describe('POST /api/deliveries', () => {
+        it('crea una entrega pendiente solo con el pedido', async () => {
+            const { order } = await createOrder();
+            const res = await api.post('/api/deliveries').send({ order: order._id });
+            expect(res.status).to.equal(201);
+            expect(res.body).to.have.property('status', 'success');
+            expect(res.body.data).to.have.property('order', order._id);
+            expect(res.body.data).to.have.property('status', 'pending');
+        });
+        it('crea una entrega con repartidor', async () => {
+            const { order } = await createOrder();
+            const courier = await createUser('courier', 'courier@example.com');
+            const res = await api.post('/api/deliveries').send({ order: order._id, courier: courier._id });
+            expect(res.status).to.equal(201);
+            expect(res.body.data).to.have.property('courier', courier._id);
+        });
+        it('devuelve 400 VALIDATION_ERROR si falta el pedido', async () => {
+            const res = await api.post('/api/deliveries').send({});
+            expect(res.status).to.equal(400);
+            expect(res.body).to.have.property('code', 'VALIDATION_ERROR');
+        });
+        it('devuelve 404 ORDER_NOT_FOUND si el pedido no existe', async () => {
+            const res = await api.post('/api/deliveries').send({ order: NON_EXISTENT_ID });
+            expect(res.status).to.equal(404);
+            expect(res.body).to.have.property('code', 'ORDER_NOT_FOUND');
+        });
+        it('devuelve 404 USER_NOT_FOUND si el repartidor no existe', async () => {
+            const { order } = await createOrder();
+            const res = await api.post('/api/deliveries').send({ order: order._id, courier: NON_EXISTENT_ID });
+            expect(res.status).to.equal(404);
+            expect(res.body).to.have.property('code', 'USER_NOT_FOUND');
+        });
+        it('devuelve 400 VALIDATION_ERROR si el repartidor es un cliente', async () => {
+            const { client, order } = await createOrder();
+            const res = await api.post('/api/deliveries').send({ order: order._id, courier: client._id });
+            expect(res.status).to.equal(400);
+            expect(res.body).to.have.property('code', 'VALIDATION_ERROR');
+        });
+        it('crea una entrega y después actualiza su estado', async () => {
+            const { order } = await createOrder();
+            const created = await api.post('/api/deliveries').send({ order: order._id });
+            expect(created.status).to.equal(201);
+            const res = await api.patch(`/api/deliveries/${created.body.data._id}/status`).send({ status: 'delivered' });
+            expect(res.status).to.equal(200);
+            expect(res.body.data).to.have.property('status', 'delivered');
         });
     });
 });
