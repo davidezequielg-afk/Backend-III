@@ -217,4 +217,25 @@ const createOrder = async () => {
             expect(res.body.data).to.have.property('status', 'delivered');
         });
     });
+    describe('DELETE /api/deliveries/:id', () => {
+        it('elimina una entrega', async () => {
+            const delivery = await createDelivery();
+            const res = await api.delete(`/api/deliveries/${delivery._id}`);
+            expect(res.status).to.equal(200);
+            expect(res.body).to.have.property('status', 'success');
+            expect(res.body.data).to.have.property('_id', delivery._id);
+            const after = await api.get(`/api/deliveries/${delivery._id}`);
+            expect(after.status).to.equal(404);
+        });
+        it('devuelve 404 DELIVERY_NOT_FOUND si no existe', async () => {
+            const res = await api.delete(`/api/deliveries/${NON_EXISTENT_ID}`);
+            expect(res.status).to.equal(404);
+            expect(res.body).to.have.property('code', 'DELIVERY_NOT_FOUND');
+        });
+        it('devuelve 400 INVALID_ID si el ID no es válido', async () => {
+            const res = await api.delete('/api/deliveries/123');
+            expect(res.status).to.equal(400);
+            expect(res.body).to.have.property('code', 'INVALID_ID');
+        });
+    });
 });
