@@ -32,6 +32,20 @@ const logger = winston.createLogger({
                     return `${timestamp} [${level}]: ${message}`;
                 })
             )
+        }),
+        new DailyRotateFile({
+            filename: 'logs/combined-%DATE%.log',
+            datePattern: 'YYYY-MM-DD',
+            level: 'info',
+            zippedArchive: true,
+            maxSize: '5m',
+            maxFiles: '14d',
+            format: winston.format.combine(
+                winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+                winston.format.printf(({ level, message, timestamp }) => {
+                    return `${timestamp} [${level}]: ${message}`;
+                })
+            )
         })
     ]
 });
