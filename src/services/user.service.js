@@ -1,14 +1,19 @@
 import UserRepository from '../repositories/user.repository.js';
 import { parsePagination, buildPagination, pickFilters} from '../utils/pagination.util.js';
 import { AppError } from '../errors/AppError.js';
-import { DOCUMENT_TYPES } from '../constants/index.js';
+import { DOCUMENT_TYPES, USER_ROLES } from '../constants/index.js';
 import { buildFileMetadata, removeFile } from '../utils/file.utils.js';
 import logger from '../config/logger.js';
+
+const ROLES_PERMITTED = [USER_ROLES.USER, USER_ROLES.COURIER];
 
 class UserService {
     async createUser(data) {
         if(!data.email) {
             throw new AppError('EMAIL_REQUIRED');
+        }
+        if(data.role !== undefined && !ROLES_PERMITTED.includes(data.role)) {
+            throw new AppError('VALIDATION_ERROR');
         }
         const emailNormalized = data.email.toLowerCase() ;
         const existingUser = await UserRepository.getByEmail(emailNormalized);

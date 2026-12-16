@@ -3,8 +3,8 @@ import { RESPONSE_STATUS, HTTP_STATUS } from '../constants/index.js';
 
 export const createUserController = async (req, res, next) => {
     try {
-        const { email, name } = req.body || {};
-        const user = await UserService.createUser({ email, name });
+        const { email, name, role } = req.body || {};
+        const user = await UserService.createUser({ email, name, role });
         res.status(HTTP_STATUS.CREATED).json({ status: RESPONSE_STATUS.SUCCESS, data: user });
     } catch (error) {
         next(error);
