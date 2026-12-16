@@ -10,15 +10,6 @@ const logger = winston.createLogger({
     levels,
     level: config.LOG_LEVEL,
     transports: [
-        new winston.transports.Console({
-            format: winston.format.combine(
-                winston.format.colorize(),
-                winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-                winston.format.printf(({ level, message, timestamp }) => {
-                    return `${timestamp} [${level}]: ${message}`;
-                })
-            )
-        }),
         new DailyRotateFile({
             filename: 'logs/error-%DATE%.log',
             datePattern: 'YYYY-MM-DD',
@@ -49,5 +40,16 @@ const logger = winston.createLogger({
         })
     ]
 });
+    if (config.NODE_ENV === 'development') {
+        logger.add(new winston.transports.Console({
+            format: winston.format.combine(
+                winston.format.colorize(),
+                winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
+                winston.format.printf(({ level, message, timestamp }) => {
+                    return `${timestamp} [${level}]: ${message}`;
+                })
+            )
+        }));
+    }
 
 export default logger;
