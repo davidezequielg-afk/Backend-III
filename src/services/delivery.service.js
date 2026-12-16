@@ -1,11 +1,32 @@
 import deliveryRepository from '../repositories/delivery.repository.js';
 import { AppError } from '../errors/AppError.js';
-import { DELIVERY_STATUS, RECEIPT_DOCUMENT_TYPE } from '../constants/index.js';
+import { DELIVERY_STATUS, RECEIPT_DOCUMENT_TYPE, USER_ROLES } from '../constants/index.js';
 import { buildFileMetadata, removeFile } from '../utils/file.utils.js';
 import logger from '../config/logger.js';
 import { parsePagination, buildPagination, pickFilters } from '../utils/pagination.util.js';
+import orderRepository from '../repositories/order.repository.js';
+import userRepository from '../repositories/user.repository.js';
 
 class DeliveryService {
+    async createDelivery({ order, courier }) {
+        if (!order) {
+            throw new AppError('VALIDATION_ERROR');
+        }
+        const existingOrder = await orderRepository.getById(order);
+        if (!existingOrder) {
+            throw new AppError('ORDER_NOT_FOUND');
+        }
+        if (courier) {
+            const user = await userRepository.getById(courier);
+            if (!user) {
+                throw new AppError('USER_NOT_FOUND');
+            }
+            if (user.role !== USER_ROLES.COURIER) {
+                throw new AppError('VALIDATION_ERROR');
+            }
+        }
+        return deliveryRepository.create({ order, courier });
+    }
     async getAllDeliveries(query = {}) {
         const { page, limit, skip } = parsePagination(query);
         const filters = pickFilters(query, ['status']);
