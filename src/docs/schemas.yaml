@@ -96,7 +96,7 @@ components:
           type: string
           example: 6af0df240fca0b10008a87e1
         order:
-          description: En las consultas GET viene con los datos del pedido. En la respuesta del PATCH viene solo el ID.
+          description: En las consultas GET viene con los datos del pedido. En las respuestas del POST y del PATCH viene solo el ID.
           oneOf:
             - type: string
               example: 6af0df240fca0b10008a87d4

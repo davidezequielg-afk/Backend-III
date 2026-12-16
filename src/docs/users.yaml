@@ -19,6 +19,11 @@ paths:
                 email:
                   type: string
                   example: david@mail.com
+                role:
+                  type: string
+                  enum: [user, courier]
+                  description: Rol del usuario (por defecto user)
+                  example: user
       responses:
         '201':
           description: Usuario creado
@@ -45,7 +50,7 @@ paths:
                     code: EMAIL_REQUIRED
                     message: El correo electrónico es obligatorio
                 datosInvalidos:
-                  summary: Falta el nombre
+                  summary: Falta el nombre o el rol no es válido
                   value:
                     status: error
                     code: VALIDATION_ERROR
