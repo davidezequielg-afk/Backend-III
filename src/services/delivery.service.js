@@ -53,6 +53,13 @@ class DeliveryService {
         }
         return updatedDelivery;
     }
+    async deleteDelivery(id) {
+        const deletedDelivery = await deliveryRepository.delete(id);
+        if (!deletedDelivery) {
+            throw new AppError('DELIVERY_NOT_FOUND');
+        }
+        return deletedDelivery;
+    }
     async addReceipt(deliveryId, file) {
         if (!file) {
             throw new AppError('FILE_REQUIRED');

@@ -1,10 +1,10 @@
-import deliveryService from '../services/delivery.service.js';
+import DeliveryService from '../services/delivery.service.js';
 import { HTTP_STATUS, RESPONSE_STATUS } from '../constants/index.js';
 
 export const createDeliveryController = async (req, res, next) => {
     try {
         const { order, courier } = req.body || {};
-        const delivery = await deliveryService.createDelivery({ order, courier });
+        const delivery = await DeliveryService.createDelivery({ order, courier });
         res.status(HTTP_STATUS.CREATED).json({
             status: RESPONSE_STATUS.SUCCESS,
             data: delivery
@@ -16,7 +16,7 @@ export const createDeliveryController = async (req, res, next) => {
 
 export const getAllDeliveriesController = async (req, res, next) => {
     try {
-        const { items, pagination } = await deliveryService.getAllDeliveries(req.query);
+        const { items, pagination } = await DeliveryService.getAllDeliveries(req.query);
         res.status(HTTP_STATUS.OK).json({ 
             status: RESPONSE_STATUS.SUCCESS, 
             data: items, pagination 
@@ -28,7 +28,7 @@ export const getAllDeliveriesController = async (req, res, next) => {
 
 export const getDeliveryByIdController = async (req, res, next) => {
     try {
-        const delivery = await deliveryService.getDeliveryById(req.params.id);
+        const delivery = await DeliveryService.getDeliveryById(req.params.id);
         res.status(HTTP_STATUS.OK).json({
             status: RESPONSE_STATUS.SUCCESS,
             data: delivery
@@ -41,7 +41,7 @@ export const getDeliveryByIdController = async (req, res, next) => {
 export const updateDeliveryStatusController = async (req, res, next) => {
     try {
         const { status } = req.body || {};
-        const updatedDelivery = await deliveryService.updateDeliveryStatus(req.params.id, status);
+        const updatedDelivery = await DeliveryService.updateDeliveryStatus(req.params.id, status);
         res.status(HTTP_STATUS.OK).json({
             status: RESPONSE_STATUS.SUCCESS,
             data: updatedDelivery
@@ -53,11 +53,20 @@ export const updateDeliveryStatusController = async (req, res, next) => {
 
 export const uploadDeliveryReceiptController = async (req, res, next) => {
     try {
-        const delivery = await deliveryService.addReceipt(req.params.id, req.file);
+        const delivery = await DeliveryService.addReceipt(req.params.id, req.file);
         res.status(HTTP_STATUS.CREATED).json({
             status: RESPONSE_STATUS.SUCCESS,
             data: delivery
         });
+    } catch (error) {
+        next(error);
+    }
+};
+
+export const deleteDeliveryController = async (req, res, next) => {
+    try {
+        const delivery = await DeliveryService.deleteDelivery(req.params.id);
+        res.status(HTTP_STATUS.OK).json({ status: RESPONSE_STATUS.SUCCESS, data: delivery });
     } catch (error) {
         next(error);
     }
