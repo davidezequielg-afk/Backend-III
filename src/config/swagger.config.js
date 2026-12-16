@@ -13,6 +13,7 @@ const swaggerOptions = {
             { url: `http://localhost:${config.PORT}`, description: 'Servidor local' },
         ],
         tags: [
+            { name: 'Health', description: 'Comprobación del estado del servicio' },
             { name: 'Users', description: 'Operaciones relacionadas con los usuarios' },
             { name: 'Orders', description: 'Operaciones relacionadas con los pedidos' },
             { name: 'Deliveries', description: 'Operaciones relacionadas con las entregas' },

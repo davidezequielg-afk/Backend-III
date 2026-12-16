@@ -1,0 +1,30 @@
+paths:
+  /api/health:
+    get:
+      summary: Estado del servicio
+      description: Indica si el proceso está vivo. No comprueba la conexión con la base de datos y no incluye datos sensibles.
+      tags:
+        - Health
+      responses:
+        '200':
+          description: El servicio está funcionando
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  environment:
+                    type: string
+                    enum: [development, test, production]
+                    example: development
+                  uptime:
+                    type: number
+                    description: Segundos desde que arrancó el proceso
+                    example: 123.45
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: '2026-12-16T12:00:00.000Z'

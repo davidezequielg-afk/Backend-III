@@ -21,6 +21,7 @@ describe('Swagger', () => {
     describe('Especificación', () => {
         it('documenta los endpoints principales', () => {
             expect(swaggerSpec.info).to.have.property('title', 'ShipNow API');
+            expect(swaggerSpec.paths).to.have.property('/api/health');
             expect(swaggerSpec.paths).to.have.property('/api/users');
             expect(swaggerSpec.paths).to.have.property('/api/orders');
             expect(swaggerSpec.paths).to.have.property('/api/deliveries');
